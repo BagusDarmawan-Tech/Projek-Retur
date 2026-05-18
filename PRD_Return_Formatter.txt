@@ -1,0 +1,312 @@
+# Product Requirements Document (PRD)
+## Sistem Otomatisasi Format Retur untuk WhatsApp
+
+---
+
+# 1. Overview
+
+## Nama Project
+Return Formatter
+
+## Tujuan
+Membantu mempercepat proses pencatatan dan pelaporan barang retur dengan mengubah data spreadsheet menjadi format laporan WhatsApp secara otomatis.
+
+Sistem dibuat untuk:
+- mengurangi pengetikan ulang
+- mempercepat workflow retur
+- mengurangi human error
+- mempermudah copy laporan dari HP ke grup WhatsApp
+
+---
+
+# 2. Problem Statement
+
+Saat ini workflow dilakukan secara manual:
+
+1. Input data retur ke spreadsheet
+2. Foto/video barang retur
+3. Menulis ulang data spreadsheet ke format laporan WhatsApp
+4. Mengirim ke grup WhatsApp melalui HP
+
+Kendala:
+- memakan waktu lama
+- repetitive task
+- rawan typo
+- tidak bisa login WhatsApp di PC kerja
+- harus copy data berkali-kali
+
+---
+
+# 3. Goals
+
+## Primary Goals
+- Mengubah data spreadsheet menjadi format laporan otomatis
+- Menyediakan halaman mobile-friendly untuk copy laporan ke WhatsApp
+- Mempercepat proses pelaporan retur
+
+## Success Metrics
+- Waktu pembuatan laporan turun >70%
+- Tidak perlu mengetik ulang format WhatsApp
+- Copy laporan cukup 1 klik
+
+---
+
+# 4. Scope
+
+## In Scope
+- Paste data spreadsheet
+- Parsing otomatis
+- Generate template WhatsApp
+- Penyimpanan data
+- Halaman riwayat/show data
+- Tombol copy
+- Responsive mobile UI
+
+---
+
+# 5. User Flow
+
+## Workflow PC → HP
+
+### Di PC
+1. User membuka halaman Input
+2. Copy row spreadsheet
+3. Paste ke textarea
+4. Klik tombol "Proses"
+5. Sistem generate format WhatsApp
+6. Data tersimpan ke Firebase
+
+### Di HP
+1. User membuka halaman Show
+2. Sistem menampilkan daftar laporan
+3. User klik tombol "Copy"
+4. Paste ke grup WhatsApp
+
+---
+
+# 6. Functional Requirements
+
+# 6.1 Halaman Input
+
+## Tujuan
+Memproses data spreadsheet menjadi format WhatsApp.
+
+## Components
+- Textarea input
+- Tombol proses
+- Preview hasil
+- Tombol simpan
+
+## Input Format
+
+Contoh:
+
+JP987654321 09:56 Siti Aminah	TikTok	Baby Kyoto	Budi Santoso	SKU-BK-042	2	Tidak Sesuai	Kemasan sedikit penyok	Ahmad Fauzi	18/05/2026
+
+---
+
+## Parsing Rules
+
+| Data | Source |
+|---|---|
+| No Resi | kolom awal |
+| Jam | setelah resi |
+| Marketplace | kolom marketplace |
+| Nama Toko | kolom toko |
+| SKU | kolom SKU |
+| Status | kolom sesuai/tidak |
+| Alasan | kolom alasan |
+| Packer | kolom packer |
+| Tanggal | kolom tanggal |
+
+---
+
+## Output Format
+
+UNBOXING PAKET RETURN
+
+- Tanggal Unboxing: 18/05/2026
+- Jam Unboxing: 09:56
+- Marketplace: TikTok
+- Nama Toko: Baby Kyoto
+- No Resi: JP987654321
+- Kode SKU: SKU-BK-042
+- Sesuai/ Tidak Sesuai: Tidak Sesuai
+- Alasan Tidak Sesuai: Kemasan sedikit penyok
+- Nama Packer: Ahmad Fauzi
+
+---
+
+# 6.2 Halaman Show
+
+## Tujuan
+Menampilkan daftar laporan yang siap dicopy ke WhatsApp.
+
+## Components
+- List/Card laporan
+- Tombol Copy
+- Search resi
+- Filter tanggal
+- Delete data
+
+---
+
+## Copy Function
+
+Saat tombol copy ditekan:
+
+navigator.clipboard.writeText(formattedText)
+
+---
+
+# 7. Non-Functional Requirements
+
+| Requirement | Detail |
+|---|---|
+| Responsive | Mobile-friendly |
+| Realtime | Data sinkron PC ↔ HP |
+| Fast | Parsing < 1 detik |
+| Lightweight | Tanpa backend kompleks |
+| Secure | Minimal password protection |
+
+---
+
+# 8. Technical Architecture
+
+# Frontend
+- Next.js
+
+# Styling
+- Tailwind CSS
+
+# Hosting
+- Vercel
+
+# Database
+- Firebase Firestore
+
+# Authentication (Optional V1)
+- Simple password auth
+
+---
+
+# 9. Database Design
+
+## Collection: returns
+
+{
+  "createdAt": "timestamp",
+  "tanggal": "18/05/2026",
+  "jam": "09:56",
+  "marketplace": "TikTok",
+  "toko": "Baby Kyoto",
+  "resi": "JP987654321",
+  "sku": "SKU-BK-042",
+  "status": "Tidak Sesuai",
+  "alasan": "Kemasan sedikit penyok",
+  "packer": "Ahmad Fauzi",
+  "formattedText": "UNBOXING PAKET RETURN..."
+}
+
+---
+
+# 10. API Requirements
+
+## POST /api/process
+
+### Request
+{
+  "rawText": "spreadsheet text"
+}
+
+### Response
+{
+  "formattedText": "UNBOXING PAKET RETURN..."
+}
+
+---
+
+## GET /api/returns
+
+Mengambil seluruh data retur.
+
+---
+
+## DELETE /api/returns/:id
+
+Menghapus data.
+
+---
+
+# 11. UI Requirements
+
+# Input Page
+- clean layout
+- textarea besar
+- tombol proses jelas
+- preview output
+
+# Show Page
+- mobile-first
+- card layout
+- copy button besar
+- mudah dipakai sambil buka WhatsApp
+
+---
+
+# 12. Future Improvements
+
+## V2
+- Upload foto/video
+- Multi template marketplace
+- Dashboard statistik
+- Export TXT
+- Auto uppercase
+- Auto detect marketplace
+
+## V3
+- AI correction
+- AI parser fleksibel
+- WhatsApp integration
+- Voice input
+
+---
+
+# 13. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Format spreadsheet berubah | Flexible parser |
+| Firebase quota | Optimize reads |
+| User typo | Validation |
+| Duplicate data | Check resi uniqueness |
+
+---
+
+# 14. Estimated Development
+
+| Feature | Estimation |
+|---|---|
+| Setup project | 1 hari |
+| Parser logic | 1 hari |
+| Firebase integration | 1 hari |
+| UI input/show | 1–2 hari |
+| Testing | 1 hari |
+
+Total estimasi:
+3–6 hari development.
+
+---
+
+# 15. Recommended MVP
+
+## MVP Features
+✅ Paste spreadsheet
+✅ Auto format WA
+✅ Save to Firebase
+✅ Show history
+✅ Copy button
+✅ Mobile responsive
+
+Fokus utama:
+“mempercepat kerja harian secepat mungkin.”
