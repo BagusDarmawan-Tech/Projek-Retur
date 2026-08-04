@@ -7,7 +7,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import { parseSpreadsheetData, ReturnData } from '@/lib/parser';
 import { generateWhatsAppTemplate } from '@/lib/format-wa';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, getDocs, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
 
 export default function InputPage() {
   const [rawText, setRawText] = useState('');
@@ -51,13 +51,22 @@ export default function InputPage() {
         return;
       }
 
-      // Menggunakan ID "latest" agar selalu menimpa data sebelumnya,
-      // sehingga database hanya akan menyimpan 1 data ini saja.
-      await setDoc(doc(db, 'returns', 'latest'), {
+      // Simpan data baru
+      await addDoc(collection(db, 'returns'), {
         ...parsedData,
         formattedText,
         createdAt: serverTimestamp()
       });
+
+      // Cleanup: batasi maksimal 100 data
+      const q = query(collection(db, 'returns'), orderBy('createdAt', 'desc'));
+      const snapshot = await getDocs(q);
+      if (snapshot.docs.length > 100) {
+        const docsToDelete = snapshot.docs.slice(100);
+        for (const d of docsToDelete) {
+          await deleteDoc(doc(db, 'returns', d.id));
+        }
+      }
 
       setIsSaved(true);
       toast.success('Data siap di copy!');

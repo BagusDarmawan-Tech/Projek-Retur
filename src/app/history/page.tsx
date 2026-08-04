@@ -114,16 +114,21 @@ export default function HistoryPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredEntries.map((entry) => (
+            {filteredEntries.map((entry, index) => (
               <div key={entry.id} className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden flex flex-col shadow-sm">
                 <div className="p-4 border-b border-zinc-800 flex justify-between items-start">
-                  <div>
-                    <h3 className="font-bold text-blue-400">{entry.resi}</h3>
-                    <p className="text-sm text-zinc-400">{entry.toko} • {entry.tanggal} {entry.jam}</p>
+                  <div className="flex items-start gap-3">
+                    <div className="flex-shrink-0 w-7 h-7 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold text-zinc-400 mt-0.5">
+                      {index + 1}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-blue-400">{entry.resi}</h3>
+                      <p className="text-sm text-zinc-400">{entry.toko} • {entry.tanggal} {entry.jam}</p>
+                    </div>
                   </div>
                   <button 
                     onClick={() => handleDelete(entry.id)}
-                    className="p-2 text-zinc-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                    className="p-2 text-zinc-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors ml-2"
                     title="Hapus"
                   >
                     <Trash2 className="w-4 h-4" />
