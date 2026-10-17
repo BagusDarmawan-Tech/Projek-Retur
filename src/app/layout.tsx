@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import EnterKeyHandler from "@/components/EnterKeyHandler";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Bebilicious Warehouse - Sistem Manajemen Gudang",
-  description: "Sistem manajemen gudang Bebilicious: retur, opening, closing, dan pencatatan resi",
+  title: "Warehouse - Sistem Manajemen Gudang",
+  description: "Sistem manajemen gudang: retur, opening, closing, dan pencatatan resi",
 };
 
 export default function RootLayout({
@@ -29,6 +30,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-zinc-950 text-zinc-100">
+        <EnterKeyHandler />
         <Toaster
           position="top-center"
           toastOptions={{

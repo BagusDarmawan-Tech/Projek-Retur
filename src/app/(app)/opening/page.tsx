@@ -50,12 +50,12 @@ function generateOpening(form: FormState): string {
     return `${alpha}. ${item.label}:  ${val}`;
   }).join('\n');
 
-  return `*Opening Gudang Bebilicious ${tanggal}*\n\nPIC: ${form.pic} Admin Gudang\nWaktu: ${waktu}\n\n*Jumlah Manpower*\n${manLines}\n\n*Kebutuhan (Aman/Tidak Aman)*\n${kebutuhanLines}\n\n*Kendala*: ${form.kendala || '-'}\n\nTerima Kasih`;
+  return `*Opening Gudang ${tanggal}*\n\nPIC: ${form.pic} Admin Gudang\nWaktu: ${waktu}\n\n*Jumlah Manpower*\n${manLines}\n\n*Kebutuhan (Aman/Tidak Aman)*\n${kebutuhanLines}\n\n*Kendala*: ${form.kendala || '-'}\n\nTerima Kasih`;
 }
 
 export default function OpeningPage() {
   const [form, setForm] = useState<FormState>({
-    pic: '',
+    pic: 'Bagus',
     manpower: {},
     kebutuhan: {},
     kendala: '',
@@ -129,12 +129,23 @@ export default function OpeningPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Form */}
-        <div className="space-y-4">
+        <div className="space-y-4" data-enter-container>
           {/* PIC */}
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
-            <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">
-              PIC (Nama Admin Gudang)
-            </label>
+            <div className="flex items-center justify-between mb-3">
+              <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+                PIC (Nama Admin Gudang)
+              </label>
+              {form.pic !== 'Bagus' && (
+                <button
+                  type="button"
+                  onClick={() => setForm((p) => ({ ...p, pic: 'Bagus' }))}
+                  className="text-[11px] text-amber-400 hover:text-amber-300 transition-colors"
+                >
+                  Reset ke Bagus
+                </button>
+              )}
+            </div>
             <input
               id="pic-input"
               type="text"

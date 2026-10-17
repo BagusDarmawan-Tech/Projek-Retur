@@ -35,13 +35,25 @@ export default function ResiPage() {
     }
     const q = query(
       collection(db, 'resi'),
-      where('date', '==', todayStr),
-      orderBy('createdAt', 'asc')
+      where('date', '==', todayStr)
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setEntries(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ResiEntry));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ResiEntry);
+        items.sort((a, b) => {
+          const tA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+          const tB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+          return tA - tB;
+        });
+        setEntries(items);
+        setLoading(false);
+      },
+      (err) => {
+        console.error('Firestore resi listener error:', err);
+        setLoading(false);
+      }
+    );
     return () => unsub();
   }, [todayStr]);
 
@@ -89,7 +101,10 @@ export default function ResiPage() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') handleAdd();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAdd();
+    }
   };
 
   const handleCopyReport = () => {
@@ -101,7 +116,7 @@ export default function ResiPage() {
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto w-full">
+    <div className="p-6 max-w-4xl mx-auto w-full">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -140,6 +155,7 @@ export default function ResiPage() {
           <input
             ref={inputRef}
             id="resi-input"
+            data-enter-ignore="true"
             type="number"
             value={input}
             onChange={(e) => setInput(e.target.value)}

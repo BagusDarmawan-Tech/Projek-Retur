@@ -33,8 +33,8 @@ export default function Navbar() {
               <PackageX className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h1 className="font-bold text-white text-sm">Bebilicious</h1>
-              <p className="text-xs text-zinc-500">Warehouse System</p>
+              <h1 className="font-bold text-white text-sm">Warehouse</h1>
+              <p className="text-xs text-zinc-500">Management System</p>
             </div>
           </div>
         </div>

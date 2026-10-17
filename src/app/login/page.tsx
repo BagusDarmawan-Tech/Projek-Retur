@@ -48,7 +48,7 @@ export default function LoginPage() {
           <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-violet-600 rounded-2xl flex items-center justify-center shadow-2xl shadow-blue-500/30 mb-4">
             <Package className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">Bebilicious</h1>
+          <h1 className="text-3xl font-bold text-white tracking-tight">Warehouse</h1>
           <p className="text-zinc-500 text-sm mt-1">Warehouse Management System</p>
         </div>
 
@@ -100,7 +100,7 @@ export default function LoginPage() {
 
           <div className="px-6 py-3 bg-zinc-950/50 border-t border-zinc-800">
             <p className="text-center text-xs text-zinc-600">
-              © 2026 Bebilicious · Sistem Manajemen Gudang
+              © 2026 · Sistem Manajemen Gudang
             </p>
           </div>
         </div>

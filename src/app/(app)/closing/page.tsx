@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import { Sunset, Copy, CheckCircle2, History, Plus, X } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Sunset, Copy, CheckCircle2, History, RefreshCw, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, query, where, onSnapshot, orderBy } from 'firebase/firestore';
 import Link from 'next/link';
 
 interface FormState {
@@ -42,7 +42,7 @@ function generateClosing(form: FormState): string {
         .join('\n')}\n`
     : '\n-\n';
 
-  return `*Closing Gudang Bebilicious ${tanggal}*
+  return `*Closing Gudang ${tanggal}*
 
 PIC: ${form.pic} admin
 Waktu: ${waktu}
@@ -73,12 +73,16 @@ interface FieldProps {
   onChange: (v: string) => void;
   type?: string;
   placeholder?: string;
+  hint?: React.ReactNode;
 }
 
-function Field({ label, id: inputId, value, onChange, type = 'text', placeholder }: FieldProps) {
+function Field({ label, id: inputId, value, onChange, type = 'text', placeholder, hint }: FieldProps) {
   return (
     <div>
-      <label className="block text-xs text-zinc-500 mb-1.5">{label}</label>
+      <div className="flex items-center justify-between mb-1.5">
+        <label className="block text-xs text-zinc-500">{label}</label>
+        {hint}
+      </div>
       <input
         id={inputId}
         type={type}
@@ -93,7 +97,7 @@ function Field({ label, id: inputId, value, onChange, type = 'text', placeholder
 
 export default function ClosingPage() {
   const [form, setForm] = useState<FormState>({
-    pic: '',
+    pic: 'Bagus',
     jumlahOrderDicetak: '',
     jumlahPesananDikirim: '',
     pendingBawaan: '',
@@ -107,9 +111,71 @@ export default function ClosingPage() {
   const [preview, setPreview] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
+  const [todayResiTotal, setTodayResiTotal] = useState<number | null>(null);
+  const [todayReturTotal, setTodayReturTotal] = useState<number | null>(null);
+  const [userEditedFields, setUserEditedFields] = useState<{ [key: string]: boolean }>({});
 
-  const set = (key: keyof FormState) => (v: string) =>
+  const set = (key: keyof FormState) => (v: string) => {
+    setUserEditedFields((prev) => ({ ...prev, [key]: true }));
     setForm((p) => ({ ...p, [key]: v }));
+  };
+
+  useEffect(() => {
+    if (!process.env.NEXT_PUBLIC_FIREBASE_API_KEY) return;
+
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    const todayFormatted = format(new Date(), 'dd/MM/yyyy');
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
+    // 1. Fetch Total Resi Hari Ini
+    const qResi = query(collection(db, 'resi'), where('date', '==', todayStr));
+    const unsubResi = onSnapshot(
+      qResi,
+      (snap) => {
+        const totalResi = snap.docs.reduce((sum, d) => sum + (Number(d.data().jumlah) || 0), 0);
+        setTodayResiTotal(totalResi);
+        setForm((prev) => {
+          if (!userEditedFields['jumlahOrderDicetak']) {
+            return { ...prev, jumlahOrderDicetak: totalResi.toString() };
+          }
+          return prev;
+        });
+      },
+      (err) => console.error('Error fetching today resi:', err)
+    );
+
+    // 2. Fetch Total Retur Hari Ini
+    const qRetur = query(collection(db, 'returns'), orderBy('createdAt', 'desc'));
+    const unsubRetur = onSnapshot(
+      qRetur,
+      (snap) => {
+        let countToday = 0;
+        snap.docs.forEach((d) => {
+          const data = d.data();
+          const createdDate = data.createdAt?.toDate ? data.createdAt.toDate() : null;
+          const isTodayDate = createdDate && createdDate >= startOfDay;
+          const isTodayString = data.tanggal === todayFormatted;
+          if (isTodayDate || isTodayString) {
+            countToday += 1;
+          }
+        });
+        setTodayReturTotal(countToday);
+        setForm((prev) => {
+          if (!userEditedFields['returTerbuka']) {
+            return { ...prev, returTerbuka: countToday.toString() };
+          }
+          return prev;
+        });
+      },
+      (err) => console.error('Error fetching today retur:', err)
+    );
+
+    return () => {
+      unsubResi();
+      unsubRetur();
+    };
+  }, [userEditedFields]);
 
   const handleGenerate = () => {
     if (!form.pic.trim()) {
@@ -174,12 +240,23 @@ export default function ClosingPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Form */}
-        <div className="space-y-4">
+        <div className="space-y-4" data-enter-container>
           {/* PIC */}
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
-            <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">
-              PIC
-            </label>
+            <div className="flex items-center justify-between mb-3">
+              <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+                PIC
+              </label>
+              {form.pic !== 'Bagus' && (
+                <button
+                  type="button"
+                  onClick={() => setForm((p) => ({ ...p, pic: 'Bagus' }))}
+                  className="text-[11px] text-rose-400 hover:text-rose-300 transition-colors"
+                >
+                  Reset ke Bagus
+                </button>
+              )}
+            </div>
             <input
               id="closing-pic"
               type="text"
@@ -196,7 +273,26 @@ export default function ClosingPage() {
               Data Order
             </label>
             <div className="space-y-3">
-              <Field label="Jumlah Total Order Dicetak" id="order-dicetak" value={form.jumlahOrderDicetak} onChange={set('jumlahOrderDicetak')} type="number" />
+              <Field
+                label="Jumlah Total Order Dicetak"
+                id="order-dicetak"
+                value={form.jumlahOrderDicetak}
+                onChange={set('jumlahOrderDicetak')}
+                type="number"
+                hint={
+                  todayResiTotal !== null ? (
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, jumlahOrderDicetak: todayResiTotal.toString() }))}
+                      className="text-[11px] text-rose-400 hover:text-rose-300 flex items-center gap-1 transition-colors"
+                      title="Klik untuk sinkronkan dengan total resi hari ini"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      Auto: {todayResiTotal} resi hari ini
+                    </button>
+                  ) : null
+                }
+              />
               <Field label="Jumlah Pesanan Dikirim" id="pesanan-dikirim" value={form.jumlahPesananDikirim} onChange={set('jumlahPesananDikirim')} type="number" />
             </div>
           </div>
@@ -263,7 +359,20 @@ export default function ClosingPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs text-zinc-500 mb-1.5">Jumlah Retur Terbuka</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs text-zinc-500">Jumlah Retur Terbuka</label>
+                  {todayReturTotal !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, returTerbuka: todayReturTotal.toString() }))}
+                      className="text-[11px] text-rose-400 hover:text-rose-300 flex items-center gap-1 transition-colors"
+                      title="Klik untuk sinkronkan dengan total retur hari ini"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      Auto: {todayReturTotal} hari ini
+                    </button>
+                  )}
+                </div>
                 <input
                   id="retur-terbuka"
                   type="number"
