@@ -1,28 +1,34 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+const PUBLIC_PATHS = ['/login'];
+
 export function middleware(request: NextRequest) {
   const pin = request.cookies.get('app_pin')?.value;
   const correctPin = process.env.APP_PIN;
-  
-  // Jika PIN belum diatur di .env, kita abaikan saja proteksinya (atau bisa diblokir total)
+  const { pathname } = request.nextUrl;
+
+  // Jika PIN belum diatur di .env, abaikan proteksi
   if (!correctPin) {
     return NextResponse.next();
   }
 
-  // Jika sudah login atau berada di halaman login, biarkan lewat
-  const isLoginPage = request.nextUrl.pathname === '/login';
+  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
   if (pin === correctPin) {
-    if (isLoginPage) {
-      // Jika sudah login tapi buka halaman login, redirect ke home
-      return NextResponse.redirect(new URL('/', request.url));
+    // Sudah login, redirect dari login ke dashboard
+    if (pathname === '/login') {
+      return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
+    // Redirect root ke dashboard
+    if (pathname === '/') {
+      return NextResponse.redirect(new URL('/dashboard', request.url));
     }
     return NextResponse.next();
   }
 
-  // Jika belum login dan bukan di halaman login, arahkan ke login
-  if (!isLoginPage) {
+  // Belum login: redirect ke login kecuali sudah di halaman publik
+  if (!isPublic) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
